@@ -1,10 +1,18 @@
 # bestnext
 
+[![test](https://github.com/kenimo49/bestnext/actions/workflows/test.yml/badge.svg)](https://github.com/kenimo49/bestnext/actions/workflows/test.yml)
+
+![やることの山から3枚だけが前に出て光り、残りは小さな札を付けて横に置かれている、紺のトレーのイラスト](docs/images/hero.jpg)
+
 ## 何をするか
 
 本・サイト・プロダクト・発信・仕事・研究の「やれること」を1つの台帳に並べ、期待値・数字の確かさ・手間・締め切り・お金にならない価値で比べて、毎朝「今日の必須」と「今はやらなくていいもの (理由つき)」を出す道具。登録と参照は MCP 経由。
 
 台帳は手元のファイル (git の repo) に置く。bestnext は使われ方や台帳の中身を外へ送らない (例外と細かいことは下の「読み書きする場所」)。
+
+見本の台帳 (`examples/ledger`) で、シナリオを流してから今日の判定を出したところ:
+
+![bestnext scenarios が「シナリオ 5/5 当たり」を出し、続けて bestnext today が今日の必須3つ・先に測る・今はやらなくていいもの (理由つき) を出すターミナルの録画](docs/images/demo.gif)
 
 ### 考え方と調べたこと
 
