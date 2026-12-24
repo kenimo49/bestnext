@@ -3,14 +3,17 @@
 判定はしない (judge のまま)。並べ方と言い方だけを決める。
 中身が空の節は出さない。「今日の必須」だけは空でも「今日の必須はありません」と出す。
 お金にならない価値 (nonmonetary) がある項目は、必須と「今はやらなくていい」の行末に [権威・学び] と付ける。
+「次の候補 (必須の枠の外)」(later) は点数つきで、judge の順 (点数の高い順) に LATER_ROWS 件まで。残りは「ほか N 件」の1行。
 """
 from datetime import date
 
 from . import judge, store
 
+LATER_ROWS = 5   # 「次の候補」に出す数。6件目からは「ほか N 件」の1行にまとめる
 
-def _line(i, tag=False):
-    out = i["title"] + (f" — {i['why']}" if i.get("why") else "")
+
+def _line(i, tag=False, score=False):
+    out = i["title"] + (f" (点数 {i['score']:g})" if score else "") + (f" — {i['why']}" if i.get("why") else "")
     nm = i.get("nonmonetary") or []
     return out + (f" [{'・'.join(nm)}]" if tag and nm else "")
 
@@ -32,12 +35,15 @@ def render(t):
         must.append("今日の必須はありません")
     blocks.append(must)
 
-    for title, rows, tag in [("先に測る", t["measure_first"], False),
-                             ("今はやらなくていい", t["not_now"], True),
-                             ("あとで (始められる日から)", t["not_yet"], False),
-                             ("数字が足りず並べられない", t["unscored"], False)]:
-        if rows:
-            blocks.append([f"## {title}"] + [f"- {_line(i, tag)}" for i in rows])
+    more = len(t["later"]) - LATER_ROWS
+    later = [f"- {_line(i, score=True)}" for i in t["later"][:LATER_ROWS]] + ([f"- ほか {more} 件"] if more > 0 else [])
+    for title, lines in [("先に測る", [f"- {_line(i)}" for i in t["measure_first"]]),
+                         ("次の候補 (必須の枠の外)", later),
+                         ("今はやらなくていい", [f"- {_line(i, tag=True)}" for i in t["not_now"]]),
+                         ("あとで (始められる日から)", [f"- {_line(i)}" for i in t["not_yet"]]),
+                         ("数字が足りず並べられない", [f"- {_line(i)}" for i in t["unscored"]])]:
+        if lines:
+            blocks.append([f"## {title}"] + lines)
 
     if t["decisions_due"]:
         blocks.append(["## 結果を見る日が来た判断"]
