@@ -2,6 +2,7 @@
 
 保留のままでいいか・ボトルネックを決め直すかは利用者と決める。ここは提案 (suggest_reset) だけ返す。
 done_on・held_on の無いもの (日付を持つ前に完了・保留にしたもの) は updated で代える。
+starting_soon は、始められる日 (start_on) が on から SOON_DAYS 日以内に来るもの (今日来たものは today に出るので入れない)。
 """
 from datetime import date
 
@@ -9,6 +10,7 @@ from . import store
 
 STALE_GOAL_DAYS = 14       # 目標の今の値がこの日数以上前なら取り直す
 RESET_DAYS = 7             # ボトルネックを決めてからこの日数を超えたら決め直す
+SOON_DAYS = 7              # 始められる日 (start_on) がこの日数以内に来るものを starting_soon に出す
 
 
 def _day(v):
@@ -42,6 +44,13 @@ def weekly_review(on=None, days=7):
             holds.append({"id": i["id"], "title": i["title"], "hold_reason": i.get("hold_reason"),
                           "held_days": (on - d).days if d else None})
 
+    soon = []
+    for i in items:
+        d = _day(i.get("start_on"))
+        if i.get("status") in store.OPEN and d and 0 < (d - on).days <= SOON_DAYS:
+            soon.append({"id": i["id"], "title": i["title"], "start_on": d.isoformat(), "days": (d - on).days})
+    soon.sort(key=lambda x: x["days"])
+
     stale_goals = []
     for g in store.list_goals():
         d = _day(g.get("current_at"))
@@ -69,4 +78,5 @@ def weekly_review(on=None, days=7):
         "bottleneck": bottleneck,
         "no_goal": [{"id": i["id"], "title": i["title"]} for i in items
                     if i.get("status") in store.OPEN and not i.get("goals")],
+        "starting_soon": soon,
     }

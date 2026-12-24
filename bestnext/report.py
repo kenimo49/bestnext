@@ -34,6 +34,7 @@ def render(t):
 
     for title, rows, tag in [("先に測る", t["measure_first"], False),
                              ("今はやらなくていい", t["not_now"], True),
+                             ("あとで (始められる日から)", t["not_yet"], False),
                              ("数字が足りず並べられない", t["unscored"], False)]:
         if rows:
             blocks.append([f"## {title}"] + [f"- {_line(i, tag)}" for i in rows])

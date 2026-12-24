@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 ON = "2026-12-24"
-KEYS = {"done", "holds", "stale_goals", "decisions_due", "bottleneck", "no_goal"}
+KEYS = {"done", "holds", "stale_goals", "decisions_due", "bottleneck", "no_goal", "starting_soon"}
 
 
 @pytest.fixture

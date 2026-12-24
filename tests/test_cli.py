@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ON = "2026-12-24"
 KNOWN = dict(confidence="一部実測", evidence=["x"], goals=["g-money"])
 ENV = ["BESTNEXT_DATA", "BESTNEXT_SCENARIOS", "BESTNEXT_DAILY_DIR", "BESTNEXT_AUTOPUSH", "XDG_DATA_HOME"]
-KEYS = ["date", "bottleneck", "brand", "must", "measure_first", "not_now", "later", "unscored",
+KEYS = ["date", "bottleneck", "brand", "must", "measure_first", "not_now", "later", "unscored", "not_yet",
         "decisions_due", "on_hold", "note"]
 SC_HIT = """name: x
 date: 2026-12-24
