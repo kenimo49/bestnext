@@ -41,6 +41,9 @@ def today(n: int = 3) -> str:
     お金にならない価値 (nonmonetary) は点数に足していない。利用者に見せるときは
     must と not_now の両方を、理由ごと出す。not_now を省かない。
     完了・やめた・保留のものは出さない (on_hold は保留の件数だけ)。
+    まだ始められないもの (start_on が先) は、締め切りが近くても必須にせず not_yet (あとで) に入る。
+    待ちのものは出さないが、start_on が来たものは why の頭に「<start_on> になったので再開」と付けて並べる。
+    状態は書き換えないので、利用者に確かめてから set_status で変える。
     brand は set_brand で書いたブランドの文 (書いていなければ null)。"""
     return _run(judge.today, n=n)
 
@@ -51,7 +54,8 @@ def today_text(n: int = 3, date: str = None) -> str:
     利用者に見せるときはこれをそのまま使ってよい。not_now を省かない。
 
     節は 今日の必須 (次の一手つき)・先に測る・今はやらなくていい (理由つき)・
-    数字が足りず並べられない・結果を見る日が来た判断・保留の件数 の順。中身が空の節は出ない。
+    あとで (始められる日から)・数字が足りず並べられない・結果を見る日が来た判断・保留の件数 の順。
+    中身が空の節は出ない。
     お金にならない価値 (nonmonetary) がある項目は行末に [権威・学び] のように付く。
     date (YYYY-MM-DD) を省くと今日。"""
     try:
@@ -70,7 +74,7 @@ def measure_first() -> str:
 
 @mcp.tool()
 def add_item(id: str, title: str, area: str, value: float = None, urgency: float = None,
-             effort_hours: float = None, deadline: str = None, status: str = None,
+             effort_hours: float = None, deadline: str = None, start_on: str = None, status: str = None,
              money_direct: float = None, money_linked: str = None,
              nonmonetary: list[str] = None, nonmonetary_signal: str = None,
              confidence: str = None, evidence: list[str] = None, lead_time: str = None,
@@ -83,6 +87,11 @@ def add_item(id: str, title: str, area: str, value: float = None, urgency: float
     - area: 本 / サイト / プロダクト / 発信 / 仕事 / 道具・研究
     - value / urgency: 1〜10。ほかのやれることと比べた相対値 (WSJF)。urgency は「遅らせると失うもの」
     - effort_hours: 手間の時間。deadline は外の人と約束した期限だけ (自分の希望日は入れない)
+    - start_on: この日より後でないと手を付けられないなら、その日 (YYYY-MM-DD)。
+      例: 郵送が 12/30 に届くまで口座の設定ができない → start_on=2026-12-30、
+      イベントの告知は発表の日から → start_on=発表の日。
+      その日までは today の not_yet (あとで) に回り、締め切りが近くても必須にならない。その日が来たら自動で並ぶ。
+      届くのを待っている (status=待ち) ものも、その日が来たら「再開」として並ぶ (状態は書き換えない)
     - confidence: 実測 / 一部実測 / 仮。evidence (数字・出どころ・日付) が無い「実測」は「仮」に落ちる
     - nonmonetary: 権威 / 学び / つながり / 選択肢 / 資産 から2個まで。nonmonetary_signal に
       3〜6か月後に確かめる先行指標を書く (書かないと警告)
@@ -93,7 +102,7 @@ def add_item(id: str, title: str, area: str, value: float = None, urgency: float
     - tags: プロダクト・サイト名など、横に束ねる印 (英小文字・ハイフン。例 csv-tool, blog)。list_items(tag=) で絞れる
     数字を推測で埋めない。分からない欄は空のまま、confidence は「仮」。"""
     return _run(store.add_item, id=id, title=title, area=area, value=value, urgency=urgency,
-                effort_hours=effort_hours, deadline=deadline, status=status,
+                effort_hours=effort_hours, deadline=deadline, start_on=start_on, status=status,
                 money_direct=money_direct, money_linked=money_linked, nonmonetary=nonmonetary,
                 nonmonetary_signal=nonmonetary_signal, confidence=confidence, evidence=evidence,
                 lead_time=lead_time, reversible=reversible, goals=goals, next=next,
@@ -104,8 +113,8 @@ def add_item(id: str, title: str, area: str, value: float = None, urgency: float
 @mcp.tool()
 def update_item(id: str, reason: str, title: str = None, area: str = None, value: float = None,
                 urgency: float = None, effort_hours: float = None, deadline: str = None,
-                status: str = None, money_direct: float = None, money_linked: str = None,
-                nonmonetary: list[str] = None, nonmonetary_signal: str = None,
+                start_on: str = None, status: str = None, money_direct: float = None,
+                money_linked: str = None, nonmonetary: list[str] = None, nonmonetary_signal: str = None,
                 confidence: str = None, evidence_add: list[str] = None, lead_time: str = None,
                 reversible: bool = None, goals: list[str] = None, next: str = None,
                 brand_fit: bool = None, substitute: str = None, lead_time_days: float = None,
@@ -113,10 +122,14 @@ def update_item(id: str, reason: str, title: str = None, area: str = None, value
     """やれることを更新する。reason (変えた理由) は必須で、経緯に1行残る。
     status: 未達 / 着手中 / 先に測る / 待ち / 保留 / 完了 / やめた。
     保留 = 登録はしておくが今はやりたくない。完了・やめた・保留は today に出ない。
-    根拠は evidence_add で足す (消さない)。status=保留 にするときは hold_reason が必須。"""
+    根拠は evidence_add で足す (消さない)。status=保留 にするときは hold_reason が必須。
+    start_on (YYYY-MM-DD): この日より後でないと手を付けられないなら、その日。
+    例: 郵送が届く日 (届くまで口座の設定ができない)・発表の日 (イベントの告知は発表の日から)。
+    その日までは today の not_yet (あとで) に回る。空文字を渡すと外れる。
+    待ちのものに status=待ち を渡し直すと、待ちにした日 (waited_on) が今日になる (set_status と同じ)。"""
     return _run(store.update_item, id=id, reason=reason, title=title, area=area, value=value,
-                urgency=urgency, effort_hours=effort_hours, deadline=deadline, status=status,
-                money_direct=money_direct, money_linked=money_linked, nonmonetary=nonmonetary,
+                urgency=urgency, effort_hours=effort_hours, deadline=deadline, start_on=start_on,
+                status=status, money_direct=money_direct, money_linked=money_linked, nonmonetary=nonmonetary,
                 nonmonetary_signal=nonmonetary_signal, confidence=confidence,
                 evidence_add=evidence_add, lead_time=lead_time, reversible=reversible,
                 goals=goals, next=next, brand_fit=brand_fit, substitute=substitute,
@@ -148,7 +161,10 @@ def set_status(id: str, status: str, reason: str) -> str:
     reason は必須で経緯に残る。完了・やめた・保留にしたものは today の必須に選ばれない。
     保留にするときの reason は「今はやりたくない理由」として hold_reason に入り、
     list_items / list_holds で読める。保留を抜けると hold_reason は消える (経緯には残る)。
-    完了・保留にした日は done_on・held_on に残る (週の見直しで使う。抜けると消える)。
+    完了・保留・待ちにした日は done_on・held_on・waited_on に残る (抜けると消える)。
+    start_on が来て「<start_on> になったので再開」と並んだものが、まだ待ちなら (例: 郵送がまだ届かない)、
+    待ちのまま status=待ち を渡し直す。waited_on が今日になり、start_on より後の日なら再開の提案が止まる。
+    start_on の当日に止めるなら、update_item で start_on を次の日付にする (空文字で外す)。
     利用者が「終わった」「手を付けた」「いったん置いておく」と言ったらこれを使う。"""
     return _run(store.set_status, id=id, status=status, reason=reason)
 
@@ -258,7 +274,8 @@ def weekly_review(date: str = None, days: int = 7) -> str:
     - stale_goals: 今の値が14日以上前か、今の値・日付の無い目標。比べる前に取り直す
     - decisions_due: 結果を見る日が来て、まだ結果を記録していない判断
     - bottleneck: 今のボトルネックと決めてからの日数。7日を超えたか未設定なら suggest_reset=true
-    - no_goal: やる予定 (未達・着手中・先に測る・待ち) なのに、どの目標にも乗っていないもの"""
+    - no_goal: やる予定 (未達・着手中・先に測る・待ち) なのに、どの目標にも乗っていないもの
+    - starting_soon: 始められる日 (start_on) が7日以内に来るもの (days はあと何日)"""
     return _run(review.weekly_review, on=date, days=days)
 
 

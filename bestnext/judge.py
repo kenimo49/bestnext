@@ -1,12 +1,17 @@
 """毎朝の判定 — 判定のルール (考え方は docs/design.md)。
 
-1. 外の人と約束した締め切りが近いもの → 必須
-2. 確かさが「仮」で手間が大きいもの → 本体でなく「先に測る」
-3. ボトルネックの領域の外は下げる (締め切りがあるものは除く)
-4. 残りは (value + urgency) ÷ 手間 (WSJF)
-5. お金にならない価値は並べて見せるだけ。点数に足さない
-6. 今はやらなくていいもの = 締め切りなし × (ボトルネック外 / 価値が小さい / 仮のまま / 目標に乗らない)
-7. 必須は既定3つ
+1. まだ始められないもの (start_on が先) → どこにも入れず「あとで」(not_yet)。締め切りが近くても必須にしない
+2. 外の人と約束した締め切りが近いもの → 必須
+3. 確かさが「仮」で手間が大きいもの → 本体でなく「先に測る」
+4. ボトルネックの領域の外は下げる (締め切りがあるものは除く)
+5. 残りは (value + urgency) ÷ 手間 (WSJF)
+6. お金にならない価値は並べて見せるだけ。点数に足さない
+7. 今はやらなくていいもの = 締め切りなし × (ボトルネック外 / 価値が小さい / 仮のまま / 目標に乗らない)
+8. 必須は既定3つ
+
+待ちのものは並べない。ただし start_on が来たもの (今日か過ぎた) は「<start_on> になったので再開」として、
+未達と同じに判定する。待ちにした日 (waited_on、無ければ updated) が start_on より後なら、
+その日を待っていたのではないので再開しない。状態は書き換えない (提案だけ。利用者が set_status で変える)
 
 調整:
 - 効くまでに時間がかかるもの (lead_time_days が60日以上、例: 新しいドメインは流入まで約3か月) は、
@@ -69,6 +74,16 @@ def too_early(item, on=None):
     return int(slack) if slack > EARLY_DAYS else None
 
 
+def resumes(item, on=None):
+    """待ちのもので、start_on が来たもの (今日か過ぎた) → 待ちでも並べる。
+    待ちにした日 (waited_on、無ければ updated) が start_on より後なら、その日を待っていたのではないので除く"""
+    days = _days_to(item.get("start_on"), on)
+    if item.get("status") != "待ち" or days is None or days > 0:
+        return False
+    since = item.get("waited_on") or item.get("updated")
+    return not since or str(since) <= str(item["start_on"])
+
+
 def score(item, bottleneck=None):
     v, u, e = item.get("value"), item.get("urgency") or 1, item.get("effort_hours")
     if v is None or e is None:
@@ -98,16 +113,28 @@ def today(n=3, on=None):
     st = store.get_state()
     bn = (st.get("bottleneck") or {}).get("area")
     items = store.list_items()   # 未達 / 着手中 / 先に測る / 待ち。完了・やめた・保留は入らない
-    must, measure, ranked, not_now, unscored = [], [], [], [], []
+    must, measure, ranked, not_now, unscored, not_yet = [], [], [], [], [], []
+    resumed = {}   # start_on が来た待ち。id → start_on
 
     for i in items:
+        start = _days_to(i.get("start_on"), on)
+        if start is not None and start > 0:
+            # まだ手を付けられないものは、締め切りが近くても必須にしない
+            why = f"{i['start_on']} から (あと {start} 日)"
+            if i.get("deadline") and str(i["start_on"]) > str(i["deadline"]):
+                why += f" / 締め切り ({i['deadline']}) より後から始まる"
+            not_yet.append(_brief(i, why=why, start_on=i["start_on"]))
+            continue
+        if resumes(i, on):
+            resumed[i["id"]] = i["start_on"]   # ここから先は未達と同じに見る
+        waiting = i.get("status") == "待ち" and i["id"] not in resumed
         days = _days_to(i.get("deadline"), on)
         if days is not None and days <= DEADLINE_DAYS:
             when = f"締め切りを{-days}日過ぎている" if days < 0 else f"締め切りまで{days}日"
-            wait = " (待ちになっているので、待っている相手を確かめる)" if i.get("status") == "待ち" else ""
+            wait = " (待ちになっているので、待っている相手を確かめる)" if waiting else ""
             must.append(_brief(i, why=f"{when} ({i['deadline']}){wait}", deadline=i["deadline"]))
             continue
-        if i.get("status") == "待ち":
+        if waiting:
             continue
         if i.get("status") == "先に測る":
             measure.append(_brief(i, why="「先に測る」にしてある。次の一手で測ってから本体へ"))
@@ -153,6 +180,10 @@ def today(n=3, on=None):
     # 枠が余っても「やらなくていい」ものでは埋めない。必須が少ない日はそのまま少なく出す
     rest = [_brief(i, score=s, why=" / ".join(adjustments(i)[2]) or None) for s, i, r in ranked
             if not r and all(p["id"] != i["id"] for p in picked)]
+    for row in must + picked + measure + not_now + rest + unscored:
+        if row["id"] in resumed:
+            row["why"] = " / ".join([f"{resumed[row['id']]} になったので再開"] + ([row["why"]] if row.get("why") else []))
+    not_yet.sort(key=lambda r: r["start_on"])
 
     return {
         "date": (on or date.today()).isoformat(),
@@ -163,6 +194,7 @@ def today(n=3, on=None):
         "not_now": not_now,
         "later": rest,
         "unscored": unscored,
+        "not_yet": not_yet,   # まだ始められないもの (start_on が先)
         "decisions_due": store.list_decisions(due_only=True, on=on),
         "on_hold": len(store.list_items(status="保留")),   # 中身と理由は list_holds で
         "note": "お金にならない価値は点数に足していない。必須を決める前に nonmonetary を見比べて利用者が判断する",

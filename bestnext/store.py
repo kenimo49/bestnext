@@ -210,6 +210,7 @@ def validate_item(m):
     m["effort_hours"] = _num(m.get("effort_hours"), "effort_hours", 0)
     m["money_direct"] = _num(m.get("money_direct"), "money_direct", 0)
     m["deadline"] = _date(m.get("deadline"), "deadline")
+    m["start_on"] = _date(m.get("start_on"), "start_on")
     m["lead_time_days"] = _num(m.get("lead_time_days"), "lead_time_days", 0)
     if m.get("brand_fit") not in (None, True, False):
         raise StoreError("brand_fit は true / false")
@@ -234,13 +235,14 @@ def validate_item(m):
     return warnings
 
 
-ITEM_KEYS = ["title", "area", "status", "value", "urgency", "effort_hours", "deadline",
-             "tags", "hold_reason", "held_on", "done_on", "brand_fit", "substitute", "lead_time_days",
+ITEM_KEYS = ["title", "area", "status", "value", "urgency", "effort_hours", "deadline", "start_on",
+             "tags", "hold_reason", "held_on", "done_on", "waited_on", "brand_fit", "substitute", "lead_time_days",
              "money_direct", "money_linked", "nonmonetary", "nonmonetary_signal",
              "confidence", "evidence", "lead_time", "reversible", "goals", "next",
              "created", "updated"]
-# その状態にした日。updated は何を直しても今日になるので、別に持つ (週の見直しで使う)
-SINCE_KEYS = {"完了": "done_on", "保留": "held_on"}
+# その状態にした日。updated は何を直しても今日になるので、別に持つ
+# (完了・保留は週の見直しで、待ちは start_on が来たものを再開するかで使う)
+SINCE_KEYS = {"完了": "done_on", "保留": "held_on", "待ち": "waited_on"}
 
 
 def _mark_since(before, m):
@@ -292,12 +294,18 @@ def update_item(id, reason, **fields):
         else:
             meta[k] = v
     warnings = validate_item(meta)
-    # done_on / held_on は status に付いて動くので、それだけでは変更に数えない
+    # done_on / held_on / waited_on は status に付いて動くので、それだけでは変更に数えない
     changed = [k for k in ITEM_KEYS if k not in ("created", "updated", *SINCE_KEYS.values())
                and not _same(before.get(k), meta.get(k))]
+    # 待ちのものに待ちを渡し直したら (例: まだ届いていない)、待ちにした日を今日にする
+    rewait = fields.get("status") is not None and before.get("status") == meta["status"] == "待ち"
+    if rewait:
+        changed.append("waited_on")
     if not changed:
         return {"item": meta, "warnings": warnings, "git": {"committed": False, "reason": "変更なし"}}
     _mark_since(before, meta)
+    if rewait:
+        meta["waited_on"] = today_str()
     meta["updated"] = today_str()
     body = _append_history(body, f"{', '.join(changed)} を変更: {reason.strip()}")
     p.write_text(_dump(_ordered(meta, ITEM_KEYS), body))
@@ -308,7 +316,8 @@ def update_item(id, reason, **fields):
 def set_status(id, status, reason):
     """進み具合だけを変える近道。完了・やめた・保留は today に出なくなる。
     保留にするときは reason がそのまま hold_reason (保留の理由) になる。
-    完了・保留にした日は done_on・held_on に残り、その状態を抜けると消える。"""
+    完了・保留・待ちにした日は done_on・held_on・waited_on に残り、その状態を抜けると消える。
+    待ちのものに待ちを渡し直すと、waited_on は今日になる。"""
     extra = {"hold_reason": reason} if status == "保留" else {}
     return update_item(id, reason=reason, status=status, **extra)
 

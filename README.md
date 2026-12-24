@@ -105,11 +105,25 @@ bestnext today --json                    # 判定の結果をそのまま JSON �
 | `not_now` | 今はやらなくていいもの (理由は `why`) |
 | `later` | 並べたが必須に入らなかったもの |
 | `unscored` | value か effort_hours が無く並べられないもの |
+| `not_yet` | まだ始められないもの (始められる日 `start_on` が先)。締め切りが近くても必須にしない。始められる日の早い順。無ければ `[]` |
 | `decisions_due` | 結果を見る日が来た判断 |
 | `on_hold` | 保留の件数 (中身と理由は MCP の `list_holds`) |
 | `note` | 読む人への注意 (お金にならない価値は点数に足していない) |
 
-`must`・`measure_first`・`not_now`・`later`・`unscored` の1件は `id`・`title`・`area`・`status`・`next`・`confidence`・`money_direct`・`nonmonetary` と、理由の `why` (`later` では無いこともある) を持つ。点数で並べたものは `score`、締め切りで必須に入ったものは `deadline` も持つ。
+`must`・`measure_first`・`not_now`・`later`・`unscored`・`not_yet` の1件は `id`・`title`・`area`・`status`・`next`・`confidence`・`money_direct`・`nonmonetary` と、理由の `why` (`later` では無いこともある) を持つ。点数で並べたものは `score`、締め切りで必須に入ったものは `deadline`、`not_yet` のものは `start_on` も持つ。
+
+### 始められる日 (`start_on`)
+
+「この日より後でないと手を付けられない」ものは、やれることに `start_on` (YYYY-MM-DD、任意) を書く。例: 郵送が 12/30 に届くまで口座の設定ができない (`start_on: 2026-12-30`)、イベントの告知は発表の日から (`start_on` = 発表の日)。`add_item`・`update_item` で書き、`update_item` に空文字を渡すと外れる。日付の形でなければ入力エラー。
+
+- その日がまだ来ていないものは、締め切りが7日以内でも必須にせず、`today` の `not_yet` (毎朝の文章では「今はやらなくていい」の後の節「あとで (始められる日から)」) に「2026-12-30 から (あと 6 日)」の理由で出す。`start_on` が締め切りより後なら「締め切り (2026-12-27) より後から始まる」と足す
+- その日が来たら (今日か過ぎた)、自動で今日の候補に戻り、今までどおり判定する
+- 状態が「待ち」のものも、その日が来たら「2026-12-30 になったので再開」を理由の頭に付けて、未達と同じに並べる。状態は書き換えない (提案だけ。利用者に確かめて `set_status` で変える)
+- 待ちにした日は `waited_on` に残る (道具が書く。待ちを抜けると消える)。`waited_on` が `start_on` より後のもの (例: 届いたあと、別のことでまた待ちに戻した) は、その日を待っていたのではないので再開しない。`waited_on` の無い前からの待ちは `updated` で代える
+- 「再開」と並んだものがまだ待ちなら、`set_status` で待ちを渡し直す。`waited_on` が今日になり、経緯に1行残る。`start_on` より後の日に渡し直せば、再開の提案が止まる。`start_on` の当日に止めるなら、`update_item` で `start_on` を次の日付にするか外す
+- `weekly_review` の `starting_soon` に、7日以内に `start_on` が来るもの (`id`・`title`・`start_on`・あと何日の `days`) が出る
+
+台帳の項目の一覧と判定での使われ方は [docs/design.md](docs/design.md) の「台帳の項目」。
 
 ### MCP
 
@@ -117,15 +131,15 @@ bestnext today --json                    # 判定の結果をそのまま JSON �
 
 | 道具 | 中身 |
 |---|---|
-| `today` | 今日の必須・先に測る・今はやらなくていい (理由つき)・結果を見る日が来た判断 |
+| `today` | 今日の必須・先に測る・今はやらなくていい (理由つき)・あとで (始められる日から)・結果を見る日が来た判断 |
 | `today_text` | `today` を毎朝読む文章 (Markdown) にしたもの。CLI は `bestnext today [--date YYYY-MM-DD] [--n N]` (`python3 -m bestnext.today` でも同じ) |
-| `add_item` / `update_item` / `list_items` / `get_item` | やれること。根拠の無い「実測」は「仮」に落ちる、更新は理由必須 |
+| `add_item` / `update_item` / `list_items` / `get_item` | やれること。根拠の無い「実測」は「仮」に落ちる、更新は理由必須。始められる日は `start_on` (上の「始められる日」) |
 | `set_goal` / `update_goal` / `list_goals` | 目標。物差しの定義は変えられない |
 | `set_bottleneck` | 今週いちばん詰まっている領域 |
 | `set_brand` | ブランドの文 (`brand_fit` を付けるときの基準) |
 | `log_decision` / `record_outcome` / `list_decisions` | 判断と予想、結果の突き合わせ |
 | `ingest_daily_log` | 日報と台帳を並べて返す (書き換えない) |
-| `weekly_review` | 週1の見直し。この週に完了したもの・保留 (何日目か)・古い目標・結果を見る判断・ボトルネックを決め直すか・目標に乗らないもの (書き換えない) |
+| `weekly_review` | 週1の見直し。この週に完了したもの・保留 (何日目か)・古い目標・結果を見る判断・ボトルネックを決め直すか・目標に乗らないもの・7日以内に始められる日が来るもの (書き換えない) |
 | `measure_first` | 先に測るものの一覧 |
 
 ### シナリオ

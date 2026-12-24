@@ -7,6 +7,20 @@ bestnext の目立つ変更をここに書く。
 
 ## [Unreleased]
 
+### Added
+
+- 始められる日 (`start_on`、YYYY-MM-DD、任意): 「この日より後でないと手を付けられない」をやれることに持たせる (例: 郵送が届く日・発表の日)。`add_item`・`update_item` (MCP も) で書け、日付の形でなければ入力エラー。その日がまだ来ていないものは、締め切りが7日以内でも必須にせず、`today` の新しい区分 `not_yet` に「<start_on> から (あと N 日)」の理由で出す (`start_on` が締め切りより後なら「締め切り (<deadline>) より後から始まる」と足す)。その日が来たら自動で今日の候補に戻る
+- 毎朝の文章 (`today_text`・`bestnext today`) に節「あとで (始められる日から)」。「今はやらなくていい」の後に出し、空なら出さない
+- 週の見直し (`weekly_review`) に `starting_soon`: 7日以内に `start_on` が来るもの (`id`・`title`・`start_on`・`days`)
+- 待ちにした日 (`waited_on`): `done_on`・`held_on` と同じく道具が書き、待ちを抜けると消える。待ちのまま `status=待ち` を渡し直すと今日になり、経緯に1行残る
+- シナリオの items に `waited_on` (待ちにした日。省くとシナリオの `date`)
+
+### Changed
+
+- 状態が「待ち」のものも、`start_on` が来たら (今日か過ぎた)「<start_on> になったので再開」を理由の頭に付けて、未達と同じに並べる。状態は書き換えない (提案だけ)。待ちにした日 (`waited_on`、無ければ `updated`) が `start_on` より後のものは再開しない
+- `today` の結果 (`bestnext today --json`・MCP の `today`) にキー `not_yet`、`weekly_review` にキー `starting_soon` が増えた。中身が無くても `[]` で出る
+- シナリオ (`bestnext scenarios`) は、台帳に書く日 (経緯・`waited_on` など) を実際の今日でなくシナリオの `date` にそろえる。流す日が変わっても結果は同じ。`hidden` は、`not_yet` に出たものも「出ている」と数える
+
 ## [0.1.0] - 2026-12-24
 
 最初の版。
