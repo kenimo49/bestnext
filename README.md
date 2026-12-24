@@ -4,6 +4,8 @@
 
 ![やることの山から3枚だけが前に出て光り、残りは小さな札を付けて横に置かれている、紺のトレーのイラスト](docs/images/hero.jpg)
 
+**今日の判定の出力例と、比べ方の仕組みは紹介ページに: [kenimoto.dev/ja/products/bestnext/](https://kenimoto.dev/ja/products/bestnext/?utm_source=github&utm_medium=readme&utm_campaign=bestnext)**
+
 ## 何をするか
 
 本・サイト・プロダクト・発信・仕事・研究の「やれること」を1つの台帳に並べ、期待値・数字の確かさ・手間・締め切り・お金にならない価値で比べて、毎朝「今日の必須」と「今はやらなくていいもの (理由つき)」を出す道具。登録と参照は MCP 経由。
