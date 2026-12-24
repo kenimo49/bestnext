@@ -15,7 +15,7 @@ keywords = ["mcp", "claude", "prioritization", "task-management", "cli"]
 
 dependencies = [
     # mcp.server.fastmcp を使う。2.x は FastMCP が MCPServer に変わり、mcp_server.py が読めない
-    "mcp>=1.2,<2",
+    "mcp>=1.2,<3",
     "PyYAML>=5.1",
 ]
 
