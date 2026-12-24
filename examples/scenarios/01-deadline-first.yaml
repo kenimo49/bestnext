@@ -1,0 +1,14 @@
+# 締め切りが7日以内のものは、点数が低くても必須の先頭に入る
+name: 締め切りが7日以内は必須の先頭
+date: 2027-01-15
+goals: [{id: g-income, title: 事業の手取りを月30万円にする, kind: お金, metric: 全事業の手取り/月}]
+items:
+  # 点数は (3 + 5) ÷ 10h = 0.8 と低いが、締め切りまで5日
+  - {id: client-delivery, title: 受託の納品, area: 仕事, value: 3, urgency: 5, effort_hours: 10,
+     deadline: 2027-01-20, goals: [g-income]}
+  # 点数は (9 + 5) ÷ 1h = 14 と高いが、締め切りが無い
+  - {id: quick-win, title: 記事に導線を足す, area: サイト, value: 9, urgency: 5, effort_hours: 1,
+     confidence: 一部実測, evidence: [アクセス解析の値], goals: [g-income]}
+expect:
+  must_first: client-delivery
+  must: [client-delivery, quick-win]

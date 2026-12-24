@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # mcp 2.x は FastMCP の名前が変わり mcp_server.py が読めない。対応するまでメジャー更新を出さない
+      - dependency-name: mcp
+        update-types: ["version-update:semver-major"]

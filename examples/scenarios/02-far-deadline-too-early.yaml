@@ -1,0 +1,15 @@
+# 締め切りが先で、手間から見て余裕があるものは「今は早い」
+name: 先の締め切りは今は早い
+date: 2027-01-15
+goals: [{id: g-assets, title: 毎月お金が入る自作のものを3つにする, kind: 資産, metric: 自作のものの数}]
+items:
+  # 締め切りまで75日、手間8h ÷ 1日2h = 4日 → 余裕71日 (30日より多い)
+  - {id: far-proposal, title: 2冊目の企画を公募に出す, area: 本, value: 6, urgency: 4, effort_hours: 8,
+     deadline: 2027-03-31, confidence: 一部実測, evidence: [公募の要項], goals: [g-assets]}
+  # 締め切りまで20日 (30日以内) なので、今は早いにしない
+  - {id: near-manuscript, title: 原稿の第3章を書く, area: 本, value: 6, urgency: 4, effort_hours: 8,
+     deadline: 2027-02-04, confidence: 一部実測, evidence: [編集者との約束], goals: [g-assets]}
+expect:
+  not_now: {far-proposal: 今は早い}
+  not_must: [far-proposal]
+  must: [near-manuscript]

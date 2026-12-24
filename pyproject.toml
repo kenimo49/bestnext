@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bestnext"
+version = "0.1.0"   # bestnext/__init__.py の __version__ と合わせる
+description = "やれることの台帳から、毎朝「今日の必須」と「今はやらなくていいもの (理由つき)」を出す (CLI と MCP サーバー)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "ken imoto" }]
+keywords = ["mcp", "claude", "prioritization", "task-management", "cli"]
+
+dependencies = [
+    # mcp.server.fastmcp を使う。2.x は FastMCP が MCPServer に変わり、mcp_server.py が読めない
+    "mcp>=1.2,<2",
+    "PyYAML>=5.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+bestnext = "bestnext.cli:main"
+
+[tool.setuptools]
+packages = ["bestnext"]
+
+[project.urls]
+Repository = "https://github.com/kenimo49/bestnext"
+Issues = "https://github.com/kenimo49/bestnext/issues"
+Changelog = "https://github.com/kenimo49/bestnext/blob/main/CHANGELOG.md"

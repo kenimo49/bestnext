@@ -1,0 +1,15 @@
+# 数字が仮のまま手間が大きい (4h 以上) ものは、本体でなく「先に測る」
+name: 仮で手間の大きいものは先に測る
+date: 2027-01-15
+goals: [{id: g-income, title: 事業の手取りを月30万円にする, kind: お金, metric: 全事業の手取り/月}]
+items:
+  # 点数は高いが、数字が仮のまま20h
+  - {id: paid-plan-guess, title: ツールに有料版を付ける, area: プロダクト, value: 9, urgency: 6, effort_hours: 20,
+     confidence: 仮, goals: [g-income]}
+  # 同じ手間でも、根拠のある数字なら本体に入る
+  - {id: paid-plan-measured, title: もう1つのツールに有料版を付ける, area: プロダクト, value: 9, urgency: 6,
+     effort_hours: 20, confidence: 一部実測, evidence: [よく使う人5人に聞いて、3人が払うと答えた], goals: [g-income]}
+expect:
+  measure_first: [paid-plan-guess]
+  not_must: [paid-plan-guess]
+  must: [paid-plan-measured]

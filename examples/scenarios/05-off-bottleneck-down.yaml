@@ -1,0 +1,16 @@
+# ボトルネックの領域の外は下げる (締め切りがあるもの・急ぐもの・仕込み・ブランドは除く)
+name: ボトルネック外は下げる
+date: 2027-01-15
+bottleneck: サイト
+goals: [{id: g-readers, title: 技術ブログの読者を月1万人にする, kind: 影響力, metric: 月間ユーザー数}]
+items:
+  # 点数は (9 + 5) ÷ 2h = 7 と高いが、ボトルネック (サイト) の外
+  - {id: newsletter, title: メールマガジンを始める, area: 発信, value: 9, urgency: 5, effort_hours: 2,
+     confidence: 一部実測, evidence: [登録したいという声が5件], goals: [g-readers]}
+  # 点数は (5 + 5) ÷ 2h = 5 だが、ボトルネックの中
+  - {id: tool-links, title: 記事からツールへの導線を足す, area: サイト, value: 5, urgency: 5, effort_hours: 2,
+     confidence: 一部実測, evidence: [アクセス解析の値], goals: [g-readers]}
+expect:
+  must_first: tool-links
+  not_must: [newsletter]
+  not_now: {newsletter: ボトルネック (サイト) の外}

@@ -1,0 +1,70 @@
+name: 不具合の報告
+description: bestnext が落ちる・判定がおかしい・入らない
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。
+
+        - 脆弱性はここに書かず、[SECURITY.md](https://github.com/kenimo49/bestnext/blob/main/SECURITY.md) のとおり非公開で報告してください。
+        - **issue は公開されます。本物の台帳・日報・お金の数字・人や会社の名前を貼らないでください。** 再現は見本の台帳 ([examples/ledger](https://github.com/kenimo49/bestnext/tree/main/examples)) か、架空の1件で書いてください。
+  - type: input
+    id: version
+    attributes:
+      label: bestnext の版
+      description: "`bestnext --version` の出力"
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: Ubuntu 22.04 / macOS 14 / WSL2 (Ubuntu 22.04)
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python の版
+      description: "`python3 --version` の出力"
+      placeholder: Python 3.10.12
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 入れ方
+      options:
+        - uv tool install
+        - pip install
+        - 入れずに clone した場所から動かしている
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: |
+        打ったコマンドか、使った MCP の道具と引数。台帳が要るなら、見本の台帳 (examples/ledger) か架空の1件で書いてください。
+        **本物の台帳・日報・お金の数字・人や会社の名前を貼らないでください。**
+      placeholder: |
+        1. cp -r examples/ledger /tmp/bestnext-repro
+        2. /tmp/bestnext-repro/items/blog-theme-color.md の deadline を 2027-01-16 にする
+        3. BESTNEXT_DATA=/tmp/bestnext-repro BESTNEXT_AUTOCOMMIT=0 bestnext today --date 2027-01-15
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待したこと
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際に起きたこと
+      description: エラーの文 (標準エラー) と終了コード (`echo $?`)。台帳の中身が入っていたら伏せてください。
+    validations:
+      required: true

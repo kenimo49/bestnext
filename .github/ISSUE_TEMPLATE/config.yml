@@ -1,0 +1,6 @@
+# 質問・要望は白紙の issue で書けるようにしておく
+blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性の報告
+    url: https://github.com/kenimo49/bestnext/security/advisories/new
+    about: 脆弱性は公開の issue に書かず、ここから非公開で報告してください (SECURITY.md)。

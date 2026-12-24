@@ -1,0 +1,16 @@
+# 完了・保留にしたものは today のどこにも出ない (保留は件数だけ出る)
+name: 完了・保留は出ない
+date: 2027-01-15
+goals: [{id: g-income, title: 事業の手取りを月30万円にする, kind: お金, metric: 全事業の手取り/月}]
+items:
+  - {id: deploy-script, title: デプロイを1コマンドにする, area: 道具・研究, value: 9, urgency: 9, effort_hours: 1,
+     status: 完了, confidence: 一部実測, evidence: [手で上げると20分], goals: [g-income]}
+  # 締め切りが近くても、保留なら出ない
+  - {id: english-edition, title: 電子書籍の英語版, area: 本, value: 9, urgency: 9, effort_hours: 1,
+     deadline: 2027-01-18, status: 保留, hold_reason: 日本語版の売れ方を見てから決める, goals: [g-income]}
+  - {id: tool-links, title: 記事からツールへの導線を足す, area: サイト, value: 5, urgency: 5, effort_hours: 2,
+     confidence: 一部実測, evidence: [アクセス解析の値], goals: [g-income]}
+expect:
+  hidden: [deploy-script, english-edition]
+  on_hold: 1
+  must_first: tool-links
